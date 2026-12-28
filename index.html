@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="theme-color" content="#59dbf3" />
+    <meta
+      name="description"
+      content="A two-player platform adventure. Swing, climb and fling your partner through twelve islands together, on one device or online."
+    />
+    <title>Stuck Together · A co-op adventure</title>
+    <link rel="icon" href="/heart.svg" />
+    <link rel="preload" as="image" href="/vista.webp" media="(orientation:landscape)" />
+    <link rel="preload" as="image" href="/portrait.webp" media="(orientation:portrait)" />
+    <link rel="preload" as="image" href="/logo.webp" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="scene" hidden aria-label="Two-player platforming game"></canvas>
+      <section id="home" aria-label="Stuck Together">
+        <div class="vista"></div>
+        <div id="breeze" aria-hidden="true"></div>
+        <div class="home-center">
+          <h1><img src="/logo.webp" alt="Stuck Together" draggable="false" width="1774" height="887" /></h1>
+          <nav class="menu" aria-label="Play"></nav>
+        </div>
+        <div id="tools" class="corner"></div>
+        <button id="guide" data-act="guide" class="guide"></button>
+      </section>
+      <div id="hud" hidden></div>
+      <div id="touch" hidden></div>
+      <div id="overlay" hidden></div>
+      <div id="notice" role="status" aria-live="polite"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
