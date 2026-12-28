@@ -34,16 +34,20 @@ function play(level: Level, stagger = 0) {
       act()
     }
   }
+  const leader = (dir: number) => ((b.x - a.x) * dir > 0 ? b : a)
   function walk(x: () => number, d: number) {
-    const behind = (px: number) => (x() - px) * d > 0
+    // Approach the takeoff side by side, with room for both bodies.
+    const front = leader(d)
+    const behind = (player: typeof a) => (x() - player.x) * d > (player === front ? 0 : 2 * RADIUS)
     until(
-      () => !behind(a.x) && !behind(b.x),
-      () => tick(behind(a.x) ? move(d) : idle, behind(b.x) ? move(d) : idle),
+      () => !behind(a) && !behind(b),
+      () => tick(behind(a) ? move(d) : idle, behind(b) ? move(d) : idle),
     )
   }
   function jumpTo(index: number, dir: number) {
     const run = move(dir, true)
-    for (let t = 0; t < stagger; t++) tick(run, idle)
+    const lead = leader(dir)
+    for (let t = 0; t < stagger; t++) tick(lead === a ? run : move(dir), lead === b ? run : move(dir))
     tick(run)
     until(
       () => a.support === index && b.support === index,
@@ -57,11 +61,11 @@ function play(level: Level, stagger = 0) {
     const target = level.platforms[i + 1]
     const dir = Math.sign(target.x - source.x)
     const center = () => from.x + from.w / 2
-    const exit = () => from.x + (dir > 0 ? from.w - 35 : 35)
+    const exit = () => from.x + (dir > 0 ? from.w - 12 : 12)
     const rise = source.y - target.y
     const hazard = level.hazards.find((h) => h.x >= from.x && h.x < from.x + from.w)
     if (hazard) {
-      walk(() => hazard.x - 59, 1)
+      walk(() => hazard.x - 37, 1)
       jumpTo(i, 1)
     }
     // One player waits on the ledge while the other swings under it.
@@ -76,17 +80,18 @@ function play(level: Level, stagger = 0) {
     if (!stagger && low >= 0) {
       walk(() => level.stars[low].x - dir * 11, dir)
       wait(36)
+      const rider = leader(dir)
       until(
-        () => (b.x - exit()) * dir > 70,
-        () => tick(idle, move(dir)),
+        () => (rider.x - exit()) * dir > 70,
+        () => (rider === b ? tick(idle, move(dir)) : tick(move(dir), idle)),
       )
       until(
         () => w.stars[low],
         () => tick(),
       )
       until(
-        () => b.support === i,
-        () => tick(pull, idle),
+        () => rider.support === i,
+        () => (rider === b ? tick(pull, idle) : tick(idle, pull)),
       )
       tick()
     }

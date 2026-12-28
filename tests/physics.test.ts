@@ -5,6 +5,7 @@ import type { GameEvent, Input, Level, Platform } from '../src/types.ts'
 
 const idle: Input = { left: false, right: false, jump: false, pull: false }
 const run = { ...idle, right: true }
+const back = { ...idle, left: true }
 const jump = { ...idle, jump: true }
 const pull = { ...idle, pull: true }
 const ledge = (x = 0, w = 300, y = 540): Platform => ({ x, y, w, h: 30 })
@@ -33,6 +34,79 @@ function advance(w: Simulation, ticks: number, one = idle, two = one) {
   for (let i = 0; i < ticks; i++) events.push(...step(w, [one, two]))
   return events.map((e) => e.type)
 }
+
+test('walking into either partner stops at contact without swapping sides or pushing them off a ledge', () => {
+  for (const direction of [-1, 1]) {
+    const edge = direction > 0 ? 395 : 105
+    for (const stationary of [idle, pull]) {
+      const w = make({
+        platforms: [ledge(100, 300)],
+        spawn: [spawn(edge - direction * 100), spawn(edge)],
+      })
+      const [walker, partner] = w.players
+      for (let t = 0; t < 180; t++) {
+        const before = walker.x
+        step(w, [direction > 0 ? run : back, stationary])
+        assert.ok(Math.abs(walker.x - before) <= 300 / 120 + 1e-8)
+        assert.ok((partner.x - walker.x) * direction >= 2 * RADIUS - 1e-8)
+        assert.equal(partner.x, edge)
+        assert.ok(partner.grounded && walker.grounded)
+      }
+      assert.equal(walker.x, edge - direction * 2 * RADIUS)
+      assert.equal(walker.vx, 0)
+      advance(w, 10, direction > 0 ? back : run, stationary)
+      assert.ok(Math.abs(partner.x - walker.x) > 2 * RADIUS)
+    }
+  }
+})
+
+test('head-on contact stays stable on a moving platform and lets both run together', () => {
+  const ferry = { ...floor, motion: { dx: 65, dy: 12, period: 2 } }
+  const w = make({ platforms: [ferry] })
+  const [a, b] = w.players
+  advance(w, 240, run, back)
+  assert.ok(Math.abs(b.x - a.x - 2 * RADIUS) < 1e-8)
+  assert.ok(Math.abs((a.x + b.x) / 2 - 207.5) < 1e-8)
+  assert.equal(a.vx, 0)
+  assert.equal(b.vx, 0)
+  advance(w, 60, run)
+  assert.equal(a.vx, 300)
+  assert.equal(b.vx, 300)
+  assert.ok(Math.abs(b.x - a.x - 2 * RADIUS) < 1e-8)
+})
+
+test('contact holds when both run into a world boundary', () => {
+  const w = make({ width: 400, platforms: [ledge(0, 400)] })
+  advance(w, 180, run)
+  assert.equal(w.players[1].x, 400 - RADIUS)
+  assert.equal(w.players[0].x, 400 - 3 * RADIUS)
+})
+
+test('landing on a partner eases the bodies apart without a position jump', () => {
+  const w = make({ spawn: [spawn(240, 440), spawn(240)] })
+  const [a, b] = w.players
+  for (let t = 0; t < 90; t++) {
+    const beforeA = a.x
+    const beforeB = b.x
+    step(w, [idle, idle])
+    assert.ok(Math.abs(a.x - beforeA) < 1 && Math.abs(b.x - beforeB) < 1)
+  }
+  assert.ok(a.grounded && b.grounded)
+  assert.equal(Math.abs(b.x - a.x), 2 * RADIUS)
+})
+
+test('a jump can change sides and the new order persists on landing', () => {
+  const w = make()
+  const [a, b] = w.players
+  advance(w, 60, run, idle)
+  advance(w, 32, { ...run, jump: true }, idle)
+  assert.ok(a.x > b.x && a.y < b.y - 2 * RADIUS)
+  advance(w, 76)
+  assert.ok(a.grounded && b.grounded)
+  advance(w, 90, back, idle)
+  assert.equal(a.x, b.x + 2 * RADIUS)
+  assert.equal(b.x, 260)
+})
 
 test('jump height follows the button, with no auto-repeat while held', () => {
   const tap = make()
@@ -115,9 +189,11 @@ test('a falling partner swings past the pivot and can pull up in midair', () => 
 })
 
 test('rescue from the very edge stays anchored and never launches on release', () => {
-  const w = make({ platforms: [ledge()], spawn: [spawn(290), spawn(260)] })
-  advance(w, 130, idle, run)
-  advance(w, 45)
+  const w = make({ platforms: [ledge()], spawn: [spawn(290), spawn(240)] })
+  // Hop past the partner on the lip, then drop below them.
+  advance(w, 8, idle, { ...run, jump: true })
+  advance(w, 57, idle, run)
+  advance(w, 55)
   const edge = w.players[0].x
   assert.ok(w.players[1].y > w.players[0].y + 200)
   advance(w, 160, pull, idle)
@@ -141,7 +217,7 @@ test('a short pull cancels, both players can aim and launch from a crowded edge'
     assert.equal(w.players[anchor].charge, 1)
     const events = advance(w, 1, anchor ? run : idle, anchor ? idle : run)
     assert.deepEqual(events, ['launch'])
-    advance(w, 80, anchor ? run : idle, anchor ? idle : run)
+    advance(w, 90, anchor ? run : idle, anchor ? idle : run)
     assert.equal(w.players[1 - anchor].support, 1)
     advance(w, 155, anchor ? pull : idle, anchor ? idle : pull)
     assert.ok(w.players.every((p) => p.support === 1))

@@ -192,7 +192,7 @@ function guide() {
       <b class="pink">P2 · Girl</b><div><kbd>←</kbd><kbd>→</kbd></div><kbd>↑</kbd><kbd>↓</kbd>
     </div>
     <div class="lessons">
-      <p><b>Jump</b> higher by holding the button. Steer in the air to swing.</p>
+      <p><b>Jump</b> over your partner to switch sides. Hold for height and steer in the air to swing.</p>
       <p><b>Rescue</b> a dangling partner by holding Pull on solid ground.</p>
       <p><b>Launch</b> from the same ledge. Hold Pull until charged, then release. Your partner steers!</p>
       <p><b>Online</b> lets you use either set of keys. Touch uses ${icon('jump')} to jump and ${icon('pull')} to pull.</p>

@@ -312,6 +312,34 @@ function limitRope(a: Body, b: Body) {
   b.vy -= ny * speed * wb
 }
 
+// Resolve side contact in the platform's frame, before integrating the feet.
+// Jumping, swinging and being launched still allow players to trade sides.
+function sideContact(a: Body, b: Body, floor: Surface, width: number) {
+  const [left, right] = a.x <= b.x ? [a, b] : [b, a]
+  // A player at the world boundary cannot make room for their partner.
+  left.vx = Math.max(left.vx, Math.min(0, RADIUS - left.x) / DT)
+  right.vx = Math.min(right.vx, Math.max(0, width - RADIUS - right.x) / DT)
+  const gap = right.x - left.x - 2 * RADIUS
+  const closing = left.vx - right.vx
+  if (closing > 0 && closing * DT > gap) {
+    // Keep their shared motion. Only cancel travel into the other body,
+    // so catching up to a partner never pushes them off a ledge.
+    const shared = Math.max(right.vx, Math.min(0, left.vx))
+    const fraction = Math.max(0, gap) / (closing * DT)
+    left.vx = shared + (left.vx - shared) * fraction
+    right.vx = shared + (right.vx - shared) * fraction
+  }
+  // After landing on each other, ease apart without moving an anchor,
+  // adding momentum on ice, or nudging anyone over the platform edge.
+  if (gap < 0 && left.vx === right.vx) {
+    const nudge = Math.min(95 * DT, -gap / 2)
+    const roomLeft = Math.max(0, left.x - Math.max(RADIUS, floor.x + 5))
+    const roomRight = Math.max(0, Math.min(width - RADIUS, floor.x + floor.w - 5) - right.x)
+    if (!left.anchored) left.x -= Math.min(nudge, roomLeft)
+    if (!right.anchored) right.x += Math.min(nudge, roomRight)
+  }
+}
+
 function integrate(w: Simulation, i: 0 | 1, events: GameEvent[]) {
   const p = w.players[i]
   p.x += p.vx * DT
@@ -419,20 +447,7 @@ export function step(w: Simulation, inputs: Pair<Input>): GameEvent[] {
   if (!a.anchored && !b.anchored && a.reelTicks && b.reelTicks) a.charge = b.charge = 0
   for (const i of IDS) release(w, i, inputs, events)
   tether(a, b, w.platforms)
-  // Permit crossing, but let the two silhouettes settle side by side at rest.
-  if (
-    a.grounded &&
-    a.support === b.support &&
-    Math.abs(a.x - b.x) < 40 &&
-    Math.abs(a.vx) <= 65 &&
-    Math.abs(b.vx) <= 65 &&
-    !inputs.some((input) => input.left || input.right)
-  ) {
-    const nudge = (Math.sign(b.x - a.x) || 1) * Math.min(65, (40 - Math.abs(a.x - b.x)) * 8)
-    const s = w.platforms[a.support]
-    if (!a.anchored && (nudge > 0 ? a.x > s.x + 5 : a.x < s.x + s.w - 5)) a.vx = -nudge
-    if (!b.anchored && (nudge > 0 ? b.x < s.x + s.w - 5 : b.x > s.x + 5)) b.vx = nudge
-  }
+  if (a.grounded && a.support === b.support) sideContact(a, b, w.platforms[a.support], w.level.width)
   for (const i of IDS) integrate(w, i, events)
   limitRope(a, b)
   for (const i of IDS) {

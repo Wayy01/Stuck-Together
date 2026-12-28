@@ -174,13 +174,9 @@ export class Renderer {
       c.globalAlpha = 1
     }
     rope(c, a, b, t)
-    const separation = (Math.sign(b.x - a.x) || 1) * Math.max(0, (36 - Math.hypot(a.x - b.x, a.y - b.y)) / 2)
     for (let i = 0; i < 2; i++) {
       this.land[i] = Math.max(0, this.land[i] - dt * 7)
-      c.save()
-      c.translate((i ? 1 : -1) * separation, 0)
       creature(c, w.players[i], i, t, this.land[i], w.time < 5 || this.flash > 0 || Math.abs(a.x - b.x) > 195)
-      c.restore()
     }
     if (level.lava) lava(c, this.x - 12, w.lavaY, visible + 24, this.y + height - w.lavaY + 18, t)
     for (const p of this.particles) {
