@@ -1,3 +1,4 @@
+import { expansion } from './expansion.ts'
 import { RADIUS } from './physics.ts'
 import type { Hazard, Level, Motion, Platform, Point, Tip } from './types'
 
@@ -27,7 +28,7 @@ const spikes = (x: number, floor: number, w: number): Hazard => ({
   kind: 'spikes',
 })
 
-type Course = Pick<Level, 'name' | 'region' | 'platforms' | 'tips' | 'arrows' | 'lava'> & {
+export type Course = Pick<Level, 'name' | 'region' | 'platforms' | 'tips' | 'arrows' | 'lava'> & {
   hazards?: Hazard[]
   flags: number[]
   stars: [Point, Point, Point]
@@ -315,7 +316,7 @@ export const levels: Level[] = [
     arrows: [{ x: 3497, y: 456, direction: 'up' }],
   }),
   course({
-    name: 'Last Ascent',
+    name: 'Ember Ascent',
     region: 2,
     platforms: [
       island(0, 2435, 470, 169),
@@ -342,7 +343,7 @@ export const levels: Level[] = [
     flags: [4, 6, 9, 12, 15, 18],
     stars: [point(791, 2155), point(1031, 1640), point(1776, 592)],
     lava: { startY: 2675, speed: 33, delay: 4, stopY: 468 },
-    tips: [tip(291, 2214, 'One last climb!'), tip(2378, 338, 'Launch for the summit!')],
+    tips: [tip(291, 2214, 'Beat the rising lava!'), tip(2378, 338, 'Launch for the summit!')],
     arrows: [
       { x: 1824, y: 1970, direction: 'up' },
       { x: 1994, y: 1781, direction: 'up' },
@@ -352,4 +353,5 @@ export const levels: Level[] = [
       { x: 2470, y: 485, direction: 'up' },
     ],
   }),
+  ...expansion.map(course),
 ]

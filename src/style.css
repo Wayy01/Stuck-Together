@@ -798,23 +798,75 @@ kbd + kbd {
 .big i:nth-child(2) {
   transform: translateY(-0.15em) scale(1.15);
 }
-.dots {
+.map-footer,
+.map-footer button,
+.map-footer > span,
+.region-grid small,
+.region-grid span {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  gap: 0.35em;
 }
-.dots button {
-  padding: 0.3em;
+.map-footer {
+  width: 100%;
+  justify-content: space-between;
 }
-.dots button:before {
-  content: '';
-  display: block;
-  width: 0.75em;
-  height: 0.75em;
-  border-radius: 50%;
-  background: #b9b6b5;
-}
-.dots button[aria-pressed='true']:before {
+.map-footer button {
+  padding: 0.48em 0.9em;
+  border-radius: 2em;
   background: var(--ink);
+  color: white;
+  min-height: 42px;
+}
+.map-footer button span {
+  color: #ffdf73;
+}
+.map-footer > span {
+  padding-right: 0.5em;
+}
+.region-picker {
+  width: min(100%, 790px);
+  padding: 1.35em;
+}
+.region-picker .region-grid {
+  flex-shrink: 1;
+  overflow-y: auto;
+  padding: 9px;
+  margin: -9px;
+  scroll-padding: 9px;
+  scrollbar-width: thin;
+}
+.region-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65em;
+  width: 100%;
+}
+.region-grid button {
+  background:
+    linear-gradient(#17173e38, #111640ca),
+    url('/regions.webp') center var(--sky) / 100% calc(100% * var(--rows));
+  border: var(--line) solid var(--ink);
+  border-radius: 1em;
+  padding: 0.8em 0.75em 0.6em;
+  text-align: left;
+  color: white;
+  text-shadow: 0 2px 2px var(--ink);
+}
+.region-grid button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px #ffda39;
+}
+.region-grid strong {
+  font-weight: 700;
+  -webkit-text-stroke: 0.21em var(--ink);
+  paint-order: stroke fill;
+}
+.region-grid small {
+  margin-top: 0.5em;
+  justify-content: space-between;
+}
+.region-grid .icon {
+  color: var(--ink);
 }
 .stats {
   display: flex;
@@ -1006,6 +1058,19 @@ kbd + kbd {
   .panel .btn.primary {
     font-size: 1.18em;
   }
+  .region-picker {
+    padding: 1.5em 0.7em 0.8em;
+  }
+  .region-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: clamp(13px, 3.95vw, 16px);
+  }
+  .region-grid button {
+    padding: 0.75em 0.6em;
+  }
+  .map-footer {
+    font-size: 0.92em;
+  }
   .map-panel {
     padding: 1.45em 0.55em 0.5em;
     gap: 0.8em;
@@ -1115,7 +1180,7 @@ kbd + kbd {
     top: 0.55em;
   }
   .land {
-    height: calc(100dvh - 120px);
+    height: calc(100dvh - 145px);
     min-height: 180px;
   }
   .land h3 {

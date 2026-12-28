@@ -1,8 +1,8 @@
 import type { Level, World, GameEvent } from './types'
 import { creature, rope, ink, box, paint, oval } from './characters'
 import { asset, island, flag, star, spikes, lava } from './terrain'
+import { regions } from './regions'
 
-const backgrounds = ['meadow', 'summit', 'ember'].map(asset)
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max))
 
 interface Particle {
@@ -17,6 +17,8 @@ interface Particle {
 }
 
 export class Renderer {
+  private background?: HTMLImageElement
+  private region = -1
   private c: CanvasRenderingContext2D
   private x = 0
   private y = 0
@@ -105,7 +107,12 @@ export class Renderer {
     c.lineJoin = 'round'
     c.lineCap = 'round'
     c.textAlign = 'center'
-    const sky = backgrounds[level.region]
+    const { art, terrain } = regions[level.region]
+    if (!this.background || this.region !== level.region) {
+      this.region = level.region
+      this.background = asset(art)
+    }
+    const sky = this.background
     if (sky.naturalWidth) {
       const sw = Math.max(visible, (height * sky.width) / sky.height) * 1.12
       const sh = (sw * sky.height) / sky.width
@@ -119,9 +126,8 @@ export class Renderer {
     if (!this.reduced) {
       for (let i = 0; i < 44; i++) {
         const x = (((i * 173.75 + t * ((i % 4) + 1) * 7 - this.x * 0.24) % visible) + visible) % visible
-        const y =
-          (((i * 81.2 + t * (level.region === 2 ? -31 : 14) - this.y * 0.3) % height) + height) % height
-        const color = ['#fffee4ac', '#ffffffb0', '#ffcc6bab'][level.region]
+        const y = (((i * 81.2 + t * (terrain === 2 ? -31 : 14) - this.y * 0.3) % height) + height) % height
+        const color = ['#fffee4ac', '#ffffffb0', '#ffcc6bab'][terrain]
         oval(c, x, y, 1 + (i % 3), 1.3, color, 0, t + i)
       }
     }
@@ -132,18 +138,22 @@ export class Renderer {
     for (let i = 0; i < w.platforms.length; i++) {
       const p = w.platforms[i]
       if (onScreen(p.x + p.w / 2, p.y, Math.max(p.w / 2 + 30, 200)))
-        island(c, level.platforms[i], p, level.region, t)
+        island(c, level.platforms[i], p, terrain, t)
     }
     for (const h of level.hazards) {
+      if (!onScreen(h.x + h.w / 2, h.y + h.h / 2, Math.max(h.w, h.h) / 2 + 60)) continue
       if (h.kind === 'spikes') spikes(c, h)
       else lava(c, h.x, h.y, h.w, h.h, t)
     }
-    level.checkpoints.forEach((p, i) => flag(c, p, t, false, i <= w.checkpoint))
-    flag(c, level.goal, t, true, false)
+    level.checkpoints.forEach((p, i) => {
+      if (onScreen(p.x, p.y)) flag(c, p, t, false, i <= w.checkpoint)
+    })
+    if (onScreen(level.goal.x, level.goal.y)) flag(c, level.goal, t, true, false)
     level.stars.forEach((p, i) => {
       if (!w.stars[i] && onScreen(p.x, p.y, 50)) star(c, p, t)
     })
     for (const arrow of level.arrows ?? []) {
+      if (!onScreen(arrow.x, arrow.y, 28)) continue
       c.save()
       c.translate(arrow.x, arrow.y)
       c.rotate(arrow.direction === 'up' ? -Math.PI / 2 : arrow.direction === 'left' ? Math.PI : 0)

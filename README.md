@@ -2,6 +2,14 @@
 
 A two-player browser game about a blue boy, a pink girl, and one elastic rope. Swing over gaps, lift each other up cliffs and escape the lava. Both creatures need to reach the checkered flag.
 
+## Campaign
+
+There are 60 levels across 15 regions, with 180 stars to collect. Open **Level Select → All Regions** to see your star totals or jump to any chapter. Choose **Online** in Level Select to host a particular stage. The first twelve levels keep their original save slots.
+
+- **13–28** take you from Cherry Vale to Crystal Deep. Swing below ledges for stars and catch diagonal lifts on the way up.
+- **29–44** add spring chains and transfers between moving platforms. Keep steering through each bounce and watch for the moment the two platforms meet.
+- **45–60** introduce wide launch gaps. Stand near the edge, charge a throw, and aim across. Pull your partner up from the far side. The last climb through Solar Crown combines all of these with rising lava.
+
 ## Play online
 
 Open the deployed game on a computer or phone. Pick **Play Online → Create Room**, then **Copy Invite Link** or **Share Link**. Send that link to your partner and keep the room open. Your partner opens it and taps **Join Game**. The host plays blue and the guest plays pink. The six-character code works as a backup if you both have the game open.
@@ -10,7 +18,7 @@ Any combination of two computers or phones can play together. The host runs the 
 
 ## Play on one device
 
-Choose **Play Local** to continue the last game. **Level Select** lets you start at any of the twelve levels, locally or online. Local mode needs no matchmaking service. Scores, your current level and settings are stored in the browser. Checkpoints and stars collected during an unfinished level last until that run ends.
+Choose **Play Local** to continue the last game. **Level Select** lets you start at any level, locally or online. Local mode needs no matchmaking service. Scores, your current level and settings are stored in the browser. Checkpoints and stars collected during an unfinished level last until that run ends.
 
 | Player | Move | Jump | Pull |
 | --- | --- | --- | --- |
@@ -43,7 +51,7 @@ npm run build
 npm run preview
 ```
 
-The tests run the actual 120 Hz simulation through every level with both synchronized and staggered inputs. They cover all 36 stars, checkpoint spawns, rope constraints, launch and rescue behavior, moving platforms, hazards, room synchronization, and reconnects. The optional relay test mocks its upstream service. The Vite preview server serves the built client only.
+The tests run the actual 120 Hz simulation through every level with both synchronized and staggered inputs. They cover all 180 stars, runs from every checkpoint, rope constraints, launch and rescue behavior, moving platforms, hazards, room synchronization, and reconnects. The optional relay test mocks its upstream service. The Vite preview server serves the built client only.
 
 ## Deploy on Vercel
 

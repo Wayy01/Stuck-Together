@@ -6,6 +6,7 @@ import { Controls, idle } from './input'
 import { GameAudio } from './audio'
 import { Renderer } from './renderer'
 import { levels } from './levels'
+import { levelsPerRegion, regions } from './regions'
 import { createWorld, respawn, step, type Simulation } from './physics'
 import { OnlineRoom, type Frame, type RoomAction, type RoomStatus } from './online'
 import { icon, type Icon } from './icons'
@@ -20,8 +21,6 @@ const touch = $('#touch'),
 const renderer = new Renderer(scene),
   sound = new GameAudio(),
   controls = new Controls(touch)
-const regionNames = ['Sky Meadows', 'Sunset Peaks', 'Ember Ridge']
-const regionArt = ['meadow', 'summit', 'ember']
 const invite = new URL(location.href).searchParams.get('room')?.toUpperCase() ?? ''
 const inviteValid = /^[A-HJ-NP-Z2-9]{6}$/.test(invite)
 const storageKey = 'stuck-together:1'
@@ -200,10 +199,30 @@ function guide() {
     </div>`,
   )
 }
+function showRegions() {
+  const cards = regions.map(({ name }, i) => {
+    const start = i * levelsPerRegion
+    const end = start + levelsPerRegion
+    let collected = 0
+    for (let j = start; j < end; j++) collected += prefs.scores[j]?.stars ?? 0
+    return `<button data-act="region-${i}" aria-pressed="${mapPage === i}"
+      style="--sky:${(100 * i) / (regions.length - 1)}%">
+      <strong>${name}</strong>
+      <small>${start + 1}–${end}<span>${icon('star')}${collected}/${levelsPerRegion * 3}</span></small>
+    </button>`
+  })
+  show(
+    'region-picker',
+    'Regions',
+    `<div class="region-grid" style="--rows:${regions.length}">${cards.join('')}</div>`,
+  )
+  $(`[data-act="region-${mapPage}"]`).focus()
+}
 function showMap() {
-  const start = mapPage * 4
+  const start = mapPage * levelsPerRegion
+  const collected = levels.reduce((sum, _, i) => sum + (prefs.scores[i]?.stars ?? 0), 0)
   const nodes = levels
-    .slice(start, start + 4)
+    .slice(start, start + levelsPerRegion)
     .map((l, j) => {
       const n = start + j,
         best = prefs.scores[n]
@@ -218,10 +237,13 @@ function showMap() {
     `
     <div class="modes"><button data-act="map-local" aria-pressed="${mapMode === 'local'}">Local</button>
     <button data-act="map-online" aria-pressed="${mapMode === 'online'}">Online</button></div>
-    <div class="land" style="background-image:url('/${regionArt[mapPage]}.webp')">
-    <h3>${circle('prev-region', 'left', 'Previous region')}${regionNames[mapPage]}${circle('next-region', 'right', 'Next region')}</h3>
+    <div class="land" style="background-image:url('/${regions[mapPage].art}.webp')">
+    <h3>${circle('prev-region', 'left', 'Previous region')}${regions[mapPage].name}${circle('next-region', 'right', 'Next region')}</h3>
     <div class="nodes"><svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"><path d="M75 68 Q130 0 225 26 T375 68 Q460 90 525 26"/></svg>${nodes}</div></div>
-    <div class="dots">${regionNames.map((n, i) => `<button aria-label="${n}" aria-pressed="${mapPage === i}" data-act="region-${i}"></button>`).join('')}</div>`,
+    <div class="map-footer">
+      <button data-act="regions">${icon('map')} All Regions <span>${mapPage + 1}/${regions.length}</span></button>
+      <span aria-label="${collected} of ${levels.length * 3} stars">${icon('star')}${collected}/${levels.length * 3}</span>
+    </div>`,
   )
 }
 function online() {
@@ -417,6 +439,11 @@ function back() {
     online()
     return
   }
+  if (panel === 'region-picker') {
+    showMap()
+    $('[data-act="regions"]').focus()
+    return
+  }
   if (panel === 'map-panel' && lastPanel === 'online') {
     online()
     return
@@ -447,6 +474,7 @@ function act(action: string) {
   if (action.startsWith('region-')) {
     mapPage = Number(action.slice(7))
     showMap()
+    $(`[data-act="stage-${mapPage * levelsPerRegion}"]`).focus()
     return
   }
   switch (action) {
@@ -514,9 +542,12 @@ function act(action: string) {
       mapMode = action === 'map-local' ? 'local' : 'online'
       showMap()
       break
+    case 'regions':
+      showRegions()
+      break
     case 'next-region':
     case 'prev-region':
-      mapPage = (mapPage + (action === 'next-region' ? 1 : 2)) % 3
+      mapPage = (mapPage + (action === 'next-region' ? 1 : regions.length - 1)) % regions.length
       showMap()
       break
     case 'local':

@@ -1,3 +1,4 @@
+import type { Region } from './regions'
 export interface Point {
   x: number
   y: number
@@ -32,7 +33,7 @@ export interface Tip extends Point {
 }
 export interface Level {
   name: string
-  region: 0 | 1 | 2
+  region: Region
   width: number
   height: number
   spawn: Pair<Point> // centers

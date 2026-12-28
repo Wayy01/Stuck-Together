@@ -6,10 +6,18 @@ export const MAX_LENGTH = 350
 const DT = 1 / 120
 const RUN = 300
 const G = 1900
+const BOUNCE_SPEED = 1010
 const FOOT = 14
 const CHARGE_TICKS = 66 // 0.55 seconds
 const CRUMBLE_SECONDS = 0.85
 const IDS = [0, 1] as const
+
+// Horizontal distance covered at full speed as a spring jump descends
+// to the next pad. Keep chained pads in range if jump tuning changes.
+export function bounceDistance(rise: number) {
+  const time = (BOUNCE_SPEED + Math.sqrt(BOUNCE_SPEED ** 2 - 2 * G * rise)) / G
+  return RUN * time
+}
 
 interface Body extends Player {
   support: number
@@ -374,7 +382,7 @@ function integrate(w: Simulation, i: 0 | 1, events: GameEvent[]) {
   p.launched = 0
   p.canCutJump = false
   if (kind === 'bounce') {
-    p.vy = -1010
+    p.vy = -BOUNCE_SPEED
     p.buffer = p.coyote = 0
     leaveGround(p)
     events.push({ type: 'bounce', player: i, x: p.x, y: s.y })
